@@ -98,21 +98,91 @@ async function showDashboard() {
   }
 
   app.innerHTML = `
-    <div class="card">
-      <h1>EasyIncome</h1>
-      <h2>Welcome!</h2>
-      <p class="small" id="userEmail"></p>
-      <p class="small">তোমার অ্যাকাউন্ট সফলভাবে লগইন হয়েছে।</p>
-      <button id="logoutBtn">Logout</button>
+    <style>
+      .dash {font-family:Arial,sans-serif;padding:15px;color:#25164d}
+      .header {background:linear-gradient(120deg,#5420df,#852eea);
+        color:white;padding:22px;border-radius:18px}
+      .welcome {background:#f0eaff;padding:15px;border-radius:14px;margin:15px 0}
+      .balances {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      .balance {background:#1877ee;color:white;padding:15px 10px;border-radius:14px}
+      .bonus {background:#0cbd79}
+      .balance h2 {font-size:22px}
+      .actions {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+      .action {padding:18px 5px;border:0;border-radius:13px;background:#eee6ff;color:#5420df;font-weight:bold;font-size:15px}
+      .panel {padding:18px;background:white;border-radius:14px;box-shadow:0 2px 10px #ddd;margin:15px 0}
+      .nav {display:flex;justify-content:space-around;background:white;padding:12px 2px;position:sticky;bottom:0;border-top:1px solid #ddd}
+      .nav button {border:0;background:none;font-size:12px;color:#5420df}
+    </style>
+
+    <div class="dash">
+      <div class="header">
+        <h1>EasyIncome</h1>
+        <p>Welcome to EasyIncome ❤️</p>
+        <button id="logoutBtn">Logout</button>
+      </div>
+
+      <div class="welcome">
+        <h2>স্বাগতম! 👋</h2>
+        <p id="userEmail"></p>
+        <p>তোমার অ্যাকাউন্ট সফলভাবে লগইন হয়েছে।</p>
+      </div>
+
+      <div class="balances">
+        <div class="balance">
+          Main Balance
+          <h2>৳0.00</h2>
+        </div>
+        <div class="balance bonus">
+          Bonus Balance
+          <h2>৳0.00</h2>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="action" data-page="Deposit">⬇ Deposit</button>
+        <button class="action" data-page="Withdraw">⬆ Withdraw</button>
+        <button class="action" data-page="Projects">📦 Projects</button>
+        <button class="action" data-page="Referral">👥 Referral</button>
+      </div>
+
+      <div class="panel" id="pageContent">
+        <h3>🏠 Home</h3>
+        <p>EasyIncome-এ তোমাকে স্বাগতম!</p>
+      </div>
+
+      <div class="nav">
+        <button data-page="Home">🏠<br>Home</button>
+        <button data-page="Deposit">⬇<br>Deposit</button>
+        <button data-page="Projects">📦<br>Projects</button>
+        <button data-page="Referral">👥<br>Referral</button>
+        <button data-page="Profile">👤<br>Profile</button>
+      </div>
     </div>
   `;
 
   document.getElementById("userEmail").textContent = user.email || "";
+
   document.getElementById("logoutBtn").onclick = async () => {
     await supabase.auth.signOut();
     mode = "login";
     showAuth();
   };
+
+  const pages = {
+    Home: "<h3>🏠 Home</h3><p>স্বাগতম!</p>",
+    Deposit: "<h3>⬇ Deposit</h3><p>সর্বনিম্ন জমা ৳200।</p>",
+    Withdraw: "<h3>⬆ Withdraw</h3><p>সর্বনিম্ন উত্তোলন ৳500।</p>",
+    Projects: "<h3>📦 Projects</h3><p>প্রজেক্ট শিগগিরই যুক্ত হবে।</p>",
+    Referral: "<h3>👥 Referral</h3><p>রেফারেল বোনাস ৳99।</p>",
+    Profile: "<h3>👤 Profile</h3><p>" + user.email + "</p>"
+  };
+
+  document.querySelectorAll("[data-page]").forEach(button => {
+    button.onclick = () => {
+      document.getElementById("pageContent").innerHTML =
+        pages[button.dataset.page] || pages.Home;
+    };
+  });
 }
 
 supabase.auth.onAuthStateChange((event, session) => {
