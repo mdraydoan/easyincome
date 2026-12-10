@@ -388,7 +388,9 @@ if (page === "Admin") {
     button.onclick = () => openPage(button.dataset.page);
   });
 }
-
+if (window.location.pathname === "/admin") {
+    await openPage("Admin");
+}
 
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_IN" && session) {
