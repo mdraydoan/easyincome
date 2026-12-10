@@ -278,7 +278,82 @@ async function showDashboard() {
 
       return;
     }
+if (page === "Admin") {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
 
+      if (profile?.role !== "admin") {
+        content.textContent = "Admin access নেই।";
+        return;
+      }
+
+      content.innerHTML = "<h3>🛠 Admin Panel</h3><p>Deposit Requests</p>";
+
+      const { data: deposits, error } = await supabase
+        .from("deposits")
+        .select("id,user_id,amount,payment_method,transaction_id,status,created_at")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        content.textContent = "Error: " + error.message;
+        return;
+      }
+
+      if (!deposits || deposits.length === 0) {
+        content.innerHTML += "<p>কোনো Deposit Request নেই।</p>";
+        return;
+      }
+
+      deposits.forEach(deposit => {
+        const item = document.createElement("div");
+        const info = document.createElement("p");
+
+        info.textContent =
+          "ID: " + deposit.id +
+          " | Amount: ৳" + deposit.amount +
+          " | Method: " + deposit.payment_method +
+          " | Transaction: " + deposit.transaction_id +
+          " | Status: " + deposit.status;
+
+        item.appendChild(info);
+
+        if (deposit.status === "pending") {
+          ["approved", "rejected"].forEach(decision => {
+            const btn = document.createElement("button");
+            btn.textContent = decision === "approved" ? "Approve" : "Reject";
+
+            btn.onclick = async () => {
+              btn.disabled = true;
+
+              const { error } = await supabase.rpc(
+                "admin_review_deposit",
+                {
+                  p_deposit_id: deposit.id,
+                  p_decision: decision
+                }
+              );
+
+              if (error) {
+                alert("Error: " + error.message);
+                btn.disabled = false;
+              } else {
+                alert("Request " + decision);
+                await openPage("Admin");
+              }
+            };
+
+            item.appendChild(btn);
+          });
+        }
+
+        content.appendChild(item);
+      });
+
+      return;
+}
     const pages = {
       Home: "<h3>🏠 Home</h3><p>স্বাগতম!</p>",
       Withdraw: "<h3>⬆ Withdraw</h3><p>সর্বনিম্ন উত্তোলন ৳500।</p>",
