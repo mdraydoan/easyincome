@@ -139,11 +139,12 @@ async function showDashboard() {
       </div>
 
       <div class="actions">
-        <button class="action" data-page="Deposit">⬇ Deposit</button>
-        <button class="action" data-page="Withdraw">⬆ Withdraw</button>
-        <button class="action" data-page="Projects">📦 Projects</button>
-        <button class="action" data-page="Referral">👥 Referral</button>
-      </div>
+  <button class="action" data-page="Deposit">⬇ Deposit</button>
+  <button class="action" data-page="Withdraw">⬆ Withdraw</button>
+  <button class="action" data-page="Projects">📦 Projects</button>
+  <button class="action" data-page="Referral">👥 Referral</button>
+  <button class="action" data-page="Admin">🛠 Admin Panel</button>
+</div>
 
       <div class="panel" id="pageContent">
         <h3>🏠 Home</h3>
