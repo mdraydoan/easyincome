@@ -168,14 +168,130 @@ async function showDashboard() {
     showAuth();
   };
 
-  const pages = {
-    Home: "<h3>🏠 Home</h3><p>স্বাগতম!</p>",
-    Deposit: "<h3>⬇ Deposit</h3><p>সর্বনিম্ন জমা ৳200।</p>",
-    Withdraw: "<h3>⬆ Withdraw</h3><p>সর্বনিম্ন উত্তোলন ৳500।</p>",
-    Projects: "<h3>📦 Projects</h3><p>প্রজেক্ট শিগগিরই যুক্ত হবে।</p>",
-    Referral: "<h3>👥 Referral</h3><p>রেফারেল বোনাস ৳99।</p>",
-    Profile: "<h3>👤 Profile</h3><p>" + user.email + "</p>"
-  };
+  const content = document.getElementById("pageContent");
+
+  async function openPage(page) {
+    if (page === "Deposit") {
+      content.innerHTML = `
+        <h3>⬇ টাকা জমা (Deposit)</h3>
+        <p>সর্বনিম্ন জমা: ৳২০০</p>
+
+        <label>পেমেন্ট মাধ্যম</label>
+        <select id="paymentMethod">
+          <option value="bkash">bKash</option>
+          <option value="nagad">Nagad</option>
+        </select>
+
+        <p id="paymentNumber"></p>
+
+        <form id="depositForm">
+          <p>টাকার পরিমাণ</p>
+          <input id="depositAmount" type="number"
+            min="200" placeholder="টাকার পরিমাণ" required />
+
+          <p>Transaction ID</p>
+          <input id="transactionId" type="text"
+            placeholder="Transaction ID" required />
+
+          <button type="submit">Submit Deposit</button>
+          <p id="depositMessage"></p>
+        </form>
+      `;
+
+      const { data: settings, error } = await supabase
+        .from("site_settings")
+        .select("minimum_deposit,maximum_deposit,bkash_number,nagad_number")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (error || !settings) {
+        document.getElementById("paymentNumber").textContent =
+          "পেমেন্ট সেটিংস পাওয়া যায়নি।";
+        return;
+      }
+
+      const methodInput = document.getElementById("paymentMethod");
+      const numberText = document.getElementById("paymentNumber");
+
+      function showNumber() {
+        const number = methodInput.value === "bkash"
+          ? settings.bkash_number
+          : settings.nagad_number;
+
+        numberText.textContent =
+          "Send Money Number: " + (number || "নম্বর এখনো দেওয়া হয়নি");
+      }
+
+      methodInput.onchange = showNumber;
+      showNumber();
+
+      document.getElementById("depositForm").onsubmit =
+        async (event) => {
+          event.preventDefault();
+
+          const message = document.getElementById("depositMessage");
+          const amount = Number(
+            document.getElementById("depositAmount").value
+          );
+          const transactionId =
+            document.getElementById("transactionId").value.trim();
+
+          const minimum = Number(settings.minimum_deposit || 200);
+          const maximum = Number(settings.maximum_deposit || 0);
+
+          if (!Number.isFinite(amount) || amount < minimum) {
+            message.textContent = "সর্বনিম্ন Deposit ৳২০০।";
+            return;
+          }
+
+          if (maximum > 0 && amount > maximum) {
+            message.textContent = "সর্বোচ্চ Deposit সীমা অতিক্রম হয়েছে।";
+            return;
+          }
+
+          if (!transactionId) {
+            message.textContent = "Transaction ID লিখুন।";
+            return;
+          }
+
+          message.textContent = "জমা হচ্ছে...";
+
+          const { error: insertError } = await supabase
+            .from("deposits")
+            .insert({
+              user_id: user.id,
+              amount,
+              payment_method: methodInput.value,
+              transaction_id: transactionId
+            });
+
+          if (insertError) {
+            message.textContent = "Error: " + insertError.message;
+          } else {
+            message.textContent =
+              "Deposit Request জমা হয়েছে। Admin যাচাই করবেন।";
+            document.getElementById("depositForm").reset();
+            showNumber();
+          }
+        };
+
+      return;
+    }
+
+    const pages = {
+      Home: "<h3>🏠 Home</h3><p>স্বাগতম!</p>",
+      Withdraw: "<h3>⬆ Withdraw</h3><p>সর্বনিম্ন উত্তোলন ৳500।</p>",
+      Projects: "<h3>📦 Projects</h3><p>প্রজেক্ট শিগগিরই যুক্ত হবে।</p>",
+      Referral: "<h3>👥 Referral</h3><p>রেফারেল বোনাস ৳99।</p>",
+      Profile: "<h3>👤 Profile</h3><p>" + user.email + "</p>"
+    };
+
+    content.innerHTML = pages[page] || pages.Home;
+  }
+
+  document.querySelectorAll("[data-page]").forEach(button => {
+    button.onclick = () => openPage(button.dataset.page);
+  });
 
   document.querySelectorAll("[data-page]").forEach(button => {
     button.onclick = () => {
