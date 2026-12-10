@@ -293,13 +293,7 @@ async function showDashboard() {
     button.onclick = () => openPage(button.dataset.page);
   });
 
-  document.querySelectorAll("[data-page]").forEach(button => {
-    button.onclick = () => {
-      document.getElementById("pageContent").innerHTML =
-        pages[button.dataset.page] || pages.Home;
-    };
-  });
-}
+  
 
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_IN" && session) {
