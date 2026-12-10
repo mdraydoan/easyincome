@@ -90,6 +90,25 @@ function showAuth() {
 }
 
 async function showDashboard() {
+  if (window.location.pathname === "/admin") {
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      showAuth();
+      return;
+    }
+
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error || profile?.role !== "admin") {
+      app.innerHTML = "<h2>Admin Access Denied</h2>";
+      return;
+    }
+  }
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
