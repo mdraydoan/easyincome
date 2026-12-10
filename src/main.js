@@ -292,8 +292,8 @@ async function showDashboard() {
   document.querySelectorAll("[data-page]").forEach(button => {
     button.onclick = () => openPage(button.dataset.page);
   });
+}
 
-  
 
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_IN" && session) {
